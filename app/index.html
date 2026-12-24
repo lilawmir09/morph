@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Morph — Universal File Converter</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          animation: {
+            'float-slow': 'floatY 5s ease-in-out infinite',
+            'float-med': 'floatY 4s ease-in-out infinite',
+            'float-fast': 'floatY 3.4s ease-in-out infinite',
+            'flow-gradient': 'flowGradient 1.6s linear infinite',
+            'pop-success': 'popSuccess 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          },
+          keyframes: {
+            floatY: {
+              '0%, 100%': { transform: 'translateY(0px) rotate(var(--tw-rotate, 0deg))' },
+              '50%': { transform: 'translateY(-7px) rotate(var(--tw-rotate, 0deg))' },
+            },
+            flowGradient: {
+              '0%': { backgroundPosition: '0% 50%' },
+              '100%': { backgroundPosition: '200% 50%' },
+            },
+            popSuccess: {
+              '0%': { transform: 'scale(0.95)', opacity: '0.6' },
+              '50%': { transform: 'scale(1.03)' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+          },
+        }
+      }
+    };
+  </script>
+
+  <!-- Client-Side Conversion Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .ambient-glow {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#0A0A0F] text-zinc-900 dark:text-zinc-100 transition-colors duration-300 selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
+
+  <!-- Ambient Mesh Gradient Glows -->
+  <div class="ambient-glow" aria-hidden="true">
+    <div class="absolute -top-32 left-1/4 w-[32rem] h-[32rem] rounded-full bg-indigo-500/15 dark:bg-indigo-600/15 blur-3xl"></div>
+    <div class="absolute top-24 right-1/4 w-[28rem] h-[28rem] rounded-full bg-fuchsia-500/10 dark:bg-fuchsia-600/10 blur-3xl"></div>
+    <div class="absolute bottom-0 left-1/3 w-[26rem] h-[26rem] rounded-full bg-cyan-500/10 dark:bg-cyan-500/10 blur-3xl"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-white/70 dark:bg-[#0A0A0F]/75 border-b border-zinc-200/70 dark:border-zinc-800/70">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center gap-3 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 p-[1.5px] shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+          <div class="w-full h-full rounded-[10.5px] bg-white dark:bg-[#111117] flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="morphGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#6366F1"/>
+                  <stop offset="0.5" stop-color="#D946EF"/>
+                  <stop offset="1" stop-color="#06B6D4"/>
+                </linearGradient>
+              </defs>
+              <rect x="3" y="3" width="8.5" height="8.5" rx="2.5" fill="url(#morphGrad)"/>
+              <circle cx="16.75" cy="16.75" r="4.25" fill="url(#morphGrad)"/>
+              <path d="M14 5.5H17.5C18.6046 5.5 19.5 6.39543 19.5 7.5V10" stroke="url(#morphGrad)" stroke-width="2" stroke-linecap="round"/>
+              <path d="M10 18.5H6.5C5.39543 18.5 4.5 17.6046 4.5 16.5V14" stroke="url(#morphGrad)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-[17px] font-bold tracking-tight bg-gradient-to-r from-zinc-900 via-indigo-900 to-zinc-900 dark:from-white dark:via-indigo-200 dark:to-white bg-clip-text text-transparent">
+            Morph
+          </span>
+          <span class="text-[10px] font-medium tracking-wider uppercase text-zinc-400 dark:text-zinc-500 -mt-0.5">
+            Universal Converter
+          </span>
+        </div>
+      </a>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-white/80 dark:bg-zinc-900/80 text-zinc-700 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-800 shadow-sm">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          100% Local &amp; Private
+        </div>
+
+        <button
+          id="themeToggle"
+          type="button"
+          aria-label="Toggle dark mode"
+          title="Toggle theme"
+          class="p-2.5 rounded-xl bg-white/80 dark:bg-zinc-900/80 text-zinc-600 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-amber-300 border border-zinc-200/80 dark:border-zinc-800 shadow-sm hover:shadow transition-all duration-200 focus:outline-none"
+        >
+          <!-- Sun Icon -->
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path><path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path><path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <!-- Moon Icon -->
+          <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col">
+
+    <!-- Hero Header -->
+    <div class="text-center mb-8 sm:mb-10">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/20 mb-4">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+        </svg>
+        Smart Auto-Detection &middot; Zero Uploads
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-white mb-3">
+        Transform any file into
+        <span class="bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-cyan-500 bg-clip-text text-transparent">anything.</span>
+      </h1>
+      <p class="text-sm sm:text-base text-zinc-500 dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
+        Drop Word, PDF, Excel, PowerPoint, images, or data files. Morph inspects them instantly and converts them right inside your browser.
+      </p>
+    </div>
+
+    <!-- Vibrant Drag & Drop Upload Zone -->
+    <div
+      id="dropZone"
+      role="button"
+      tabindex="0"
+      aria-label="Upload files by clicking or dragging and dropping"
+      class="relative group rounded-3xl bg-white/75 dark:bg-[#121218]/80 backdrop-blur-xl border border-zinc-200/90 dark:border-zinc-800/90 shadow-xl shadow-indigo-500/[0.04] dark:shadow-black/40 p-5 sm:p-7 text-center cursor-pointer transition-all duration-300 hover:border-indigo-400/70 dark:hover:border-indigo-500/60 hover:shadow-indigo-500/10 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+    >
+      <input
+        id="fileInput"
+        type="file"
+        multiple
+        class="hidden"
+        accept=".docx,.xlsx,.xls,.csv,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.txt,.md,.html,.htm,.json"
+      />
+
+      <!-- Inner Dashed Frame with Floating Miniature File Icons -->
+      <div id="dropZoneInner" class="relative overflow-hidden rounded-2xl border-2 border-dashed border-zinc-200 dark:border-zinc-800 group-hover:border-indigo-400 dark:group-hover:border-indigo-500/80 py-10 sm:py-12 px-4 transition-all duration-300 flex flex-col items-center justify-center bg-gradient-to-b from-zinc-50/50 to-white/40 dark:from-zinc-900/40 dark:to-zinc-950/30">
+
+        <!-- Floating Colorful Authentic Brand-Style SVG File Logos (Desktop/Tablet) -->
+        <div id="floatingIcons" class="hidden sm:block pointer-events-none">
+          <!-- Microsoft Word -->
+          <div class="float-badge absolute top-5 left-7 w-12 h-12 rounded-2xl bg-white/85 dark:bg-zinc-900/80 backdrop-blur-md border border-blue-500/30 shadow-lg shadow-blue-500/20 flex items-center justify-center -rotate-12 animate-float-slow transition-transform duration-300 group-hover:scale-110">
+            <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="3" width="19" height="6.5" rx="1.5" fill="#41A5EE"/>
+              <rect x="10" y="9.5" width="19" height="6.5" fill="#2B7CD3"/>
+              <rect x="10" y="16" width="19" height="6.5" fill="#185ABD"/>
+              <path d="M10 22.5H29V27.5C29 28.3284 28.3284 29 27.5 29H10V22.5Z" fill="#103F91"/>
+              <rect x="3" y="8" width="15" height="16" rx="2.5" fill="#103F91"/>
+              <path d="M6.3 12.2H8.1L9.3 17.6L10.6 12.2H12.2L13.5 17.6L14.7 12.2H16.5L14.4 20.2H12.6L11.4 15.1L10.2 20.2H8.4L6.3 12.2Z" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <!-- Adobe PDF -->
+          <div class="float-badge absolute bottom-5 left-12 w-12 h-12 rounded-2xl bg-white/85 dark:bg-zinc-900/80 backdrop-blur-md border border-rose-500/30 shadow-lg shadow-rose-500/20 flex items-center justify-center rotate-6 animate-float-med transition-transform duration-300 group-hover:scale-110">
+            <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6 4.5C6 3.67157 6.67157 3 7.5 3H19.5L26 9.5V27.5C26 28.3284 25.3284 29 24.5 29H7.5C6.67157 29 6 28.3284 6 27.5V4.5Z" fill="#E5252A"/>
+              <path d="M19.5 3L26 9.5H21C20.1716 9.5 19.5 8.82843 19.5 8V3Z" fill="#F87171"/>
+              <path d="M15.8 11.2C14.7 11.2 14.3 12.6 14.8 14.3C14 16.4 12.7 18.7 11.5 20.2C9.8 20.9 8.7 22 9.1 22.9C9.5 23.8 11.2 23.1 12.8 21.1C14.5 20.5 16.7 19.9 18.4 19.7C20.1 20.8 21.9 21.3 22.6 20.5C23.3 19.7 22.1 18.4 19.5 18.4C18 17.3 16.7 15.6 16.1 14C16.7 12.3 16.7 11.2 15.8 11.2Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <!-- Microsoft Excel -->
+          <div class="float-badge absolute top-5 right-9 w-12 h-12 rounded-2xl bg-white/85 dark:bg-zinc-900/80 backdrop-blur-md border border-emerald-500/30 shadow-lg shadow-emerald-500/20 flex items-center justify-center rotate-12 animate-float-fast transition-transform duration-300 group-hover:scale-110">
+            <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="3" width="9.5" height="6.5" rx="1" fill="#21A366"/>
+              <rect x="19.5" y="3" width="9.5" height="6.5" rx="1" fill="#33C481"/>
+              <rect x="10" y="9.5" width="9.5" height="6.5" fill="#107C41"/>
+              <rect x="19.5" y="9.5" width="9.5" height="6.5" fill="#21A366"/>
+              <rect x="10" y="16" width="9.5" height="6.5" fill="#185C37"/>
+              <rect x="19.5" y="16" width="9.5" height="6.5" fill="#107C41"/>
+              <rect x="10" y="22.5" width="19" height="6.5" rx="1" fill="#185C37"/>
+              <rect x="3" y="8" width="15" height="16" rx="2.5" fill="#107C41"/>
+              <path d="M7.2 12H9.3L10.6 14.6L11.9 12H14L11.7 16L14.1 20H12L10.6 17.3L9.2 20H7.1L9.5 16L7.2 12Z" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <!-- Microsoft PowerPoint -->
+          <div class="float-badge absolute bottom-6 right-14 w-12 h-12 rounded-2xl bg-white/85 dark:bg-zinc-900/80 backdrop-blur-md border border-orange-500/30 shadow-lg shadow-orange-500/20 flex items-center justify-center -rotate-6 animate-float-slow transition-transform duration-300 group-hover:scale-110">
+            <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18.5" cy="16" r="11" fill="#D24726"/>
+              <path d="M18.5 5C24.5751 5 29.5 9.92487 29.5 16H18.5V5Z" fill="#FF8F6B"/>
+              <path d="M18.5 5C12.4249 5 7.5 9.92487 7.5 16H18.5V5Z" fill="#ED6C47"/>
+              <rect x="3" y="8" width="15" height="16" rx="2.5" fill="#B7472A"/>
+              <path d="M7.6 12H11.3C13.1 12 14.2 13 14.2 14.6C14.2 16.2 13.1 17.2 11.3 17.2H9.5V20H7.6V12ZM9.5 13.5V15.7H11.1C11.9 15.7 12.3 15.3 12.3 14.6C12.3 13.9 11.9 13.5 11.1 13.5H9.5Z" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <!-- Image -->
+          <div class="float-badge absolute top-1/2 -translate-y-1/2 right-5 w-11 h-11 rounded-2xl bg-white/85 dark:bg-zinc-900/80 backdrop-blur-md border border-violet-500/30 shadow-lg shadow-violet-500/20 flex items-center justify-center rotate-3 animate-float-med transition-transform duration-300 group-hover:scale-110">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="3" y="5" width="26" height="22" rx="4" fill="#7C3AED"/>
+              <circle cx="11" cy="12" r="2.5" fill="#FDE047"/>
+              <path d="M4.5 24L11.5 16.5L16.5 21.5L21 15.5L27.5 24H4.5Z" fill="#C4B5FD"/>
+              <path d="M13 24L21 15.5L27.5 24H13Z" fill="#A78BFA"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Center Upload Button Icon -->
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 p-[1px] shadow-lg shadow-indigo-500/25 mb-4 group-hover:scale-105 transition-transform duration-200">
+          <div class="w-full h-full rounded-[15px] bg-white dark:bg-[#14141B] flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+        </div>
+
+        <p class="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
+          Drop your files here, or <span class="text-indigo-600 dark:text-indigo-400 underline underline-offset-4 decoration-indigo-300 dark:decoration-indigo-500/60">browse</span>
+        </p>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+          Word, PDF, Excel, PowerPoint, PNG/JPG/WebP, CSV, Markdown, HTML &amp; JSON
+        </p>
+      </div>
+    </div>
+
+    <!-- Try Sample File Quick Bar -->
+    <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+      <span class="text-zinc-400 dark:text-zinc-500 font-medium mr-1">Try a sample file:</span>
+      <button type="button" data-sample="docx" class="sample-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 font-medium transition-all shadow-sm">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="none"><rect x="10" y="3" width="19" height="6.5" rx="1.5" fill="#41A5EE"/><rect x="10" y="9.5" width="19" height="6.5" fill="#2B7CD3"/><rect x="10" y="16" width="19" height="6.5" fill="#185ABD"/><path d="M10 22.5H29V27.5C29 28.3 28.3 29 27.5 29H10V22.5Z" fill="#103F91"/><rect x="3" y="8" width="15" height="16" rx="2.5" fill="#103F91"/><path d="M6.3 12.2H8.1L9.3 17.6L10.6 12.2H12.2L13.5 17.6L14.7 12.2H16.5L14.4 20.2H12.6L11.4 15.1L10.2 20.2H8.4L6.3 12.2Z" fill="#FFF"/></svg>
+        Sample Word
+      </button>
+      <button type="button" data-sample="xlsx" class="sample-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 font-medium transition-all shadow-sm">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="none"><rect x="10" y="3" width="9.5" height="6.5" rx="1" fill="#21A366"/><rect x="19.5" y="3" width="9.5" height="6.5" rx="1" fill="#33C481"/><rect x="10" y="9.5" width="9.5" height="6.5" fill="#107C41"/><rect x="19.5" y="9.5" width="9.5" height="6.5" fill="#21A366"/><rect x="10" y="16" width="19" height="13" rx="1" fill="#185C37"/><rect x="3" y="8" width="15" height="16" rx="2.5" fill="#107C41"/><path d="M7.2 12H9.3L10.6 14.6L11.9 12H14L11.7 16L14.1 20H12L10.6 17.3L9.2 20H7.1L9.5 16L7.2 12Z" fill="#FFF"/></svg>
+        Sample Excel
+      </button>
+      <button type="button" data-sample="pptx" class="sample-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-orange-200 dark:border-orange-500/30 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-500/15 font-medium transition-all shadow-sm">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="none"><circle cx="18.5" cy="16" r="11" fill="#D24726"/><path d="M18.5 5C24.6 5 29.5 9.9 29.5 16H18.5V5Z" fill="#FF8F6B"/><path d="M18.5 5C12.4 5 7.5 9.9 7.5 16H18.5V5Z" fill="#ED6C47"/><rect x="3" y="8" width="15" height="16" rx="2.5" fill="#B7472A"/><path d="M7.6 12H11.3C13.1 12 14.2 13 14.2 14.6C14.2 16.2 13.1 17.2 11.3 17.2H9.5V20H7.6V12ZM9.5 13.5V15.7H11.1C11.9 15.7 12.3 15.3 12.3 14.6C12.3 13.9 11.9 13.5 11.1 13.5H9.5Z" fill="#FFF"/></svg>
+        Sample PowerPoint
+      </button>
+      <button type="button" data-sample="pdf" class="sample-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 font-medium transition-all shadow-sm">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="none"><path d="M6 4.5C6 3.7 6.7 3 7.5 3H19.5L26 9.5V27.5C26 28.3 25.3 29 24.5 29H7.5C6.7 29 6 28.3 6 27.5V4.5Z" fill="#E5252A"/><path d="M19.5 3L26 9.5H21C20.2 9.5 19.5 8.8 19.5 8V3Z" fill="#F87171"/><path d="M15.8 11.2C14.7 11.2 14.3 12.6 14.8 14.3C14 16.4 12.7 18.7 11.5 20.2C9.8 20.9 8.7 22 9.1 22.9C9.5 23.8 11.2 23.1 12.8 21.1C14.5 20.5 16.7 19.9 18.4 19.7C20.1 20.8 21.9 21.3 22.6 20.5C23.3 19.7 22.1 18.4 19.5 18.4C18 17.3 16.7 15.6 16.1 14C16.7 12.3 16.7 11.2 15.8 11.2Z" stroke="#FFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Sample PDF
+      </button>
+      <button type="button" data-sample="png" class="sample-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-violet-200 dark:border-violet-500/30 text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/15 font-medium transition-all shadow-sm">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="none"><rect x="3" y="5" width="26" height="22" rx="4" fill="#7C3AED"/><circle cx="11" cy="12" r="2.5" fill="#FDE047"/><path d="M4.5 24L11.5 16.5L16.5 21.5L21 15.5L27.5 24H4.5Z" fill="#C4B5FD"/></svg>
+        Sample Image
+      </button>
+    </div>
+
+    <!-- File Queue Section -->
+    <section id="queueSection" class="hidden mt-10 space-y-5">
+      <!-- Queue Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Conversion Queue
+          </h2>
+          <span id="queueCount" class="inline-flex items-center justify-center px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">
+            0
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="clearAllBtn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 transition-colors"
+          >
+            Clear All
+          </button>
+          <button
+            id="convertAllBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 text-white shadow-md shadow-indigo-500/25 transition-all active:scale-[0.98]"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            Convert All
+          </button>
+        </div>
+      </div>
+
+      <!-- File Cards Container -->
+      <div id="fileList" class="space-y-5"></div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="py-6 text-center text-xs text-zinc-400 dark:text-zinc-500">
+    Morph &mdash; Client-side universal file conversion. Your files never leave your browser.
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      // =========================================================================
+      // 1. Theme Toggle (Light / Dark Mode)
+      // =========================================================================
+      const themeToggle = document.getElementById('themeToggle');
+      const rootEl = document.documentElement;
+      const savedTheme = localStorage.getItem('morph-theme');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        rootEl.classList.add('dark');
+      }
+
+      if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+          rootEl.classList.toggle('dark');
+          localStorage.setItem('morph-theme', rootEl.classList.contains('dark') ? 'dark' : 'light');
+        });
+      }
+
+      // =========================================================================
+      // 2. Format Registry (Authentic Multi-Layered SVG Logos & Colors)
+      // =========================================================================
+      const FORMAT_META = {
+        docx: {
+          label: 'Word', ext: 'docx', fullName: 'Microsoft Word Document',
+          mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          bg: 'bg-blue-500/10 dark:bg-blue-500/15', border: 'border-blue-500/30',
+          activeRing: 'ring-2 ring-blue-500 border-blue-500 bg-blue-50/90 dark:bg-blue-500/20 shadow-blue-500/15',
+          text: 'text-blue-600 dark:text-blue-400', solidBg: 'bg-[#185ABD]',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="3" width="19" height="6.5" rx="1.5" fill="#41A5EE"/><rect x="10" y="9.5" width="19" height="6.5" fill="#2B7CD3"/><rect x="10" y="16" width="19" height="6.5" fill="#185ABD"/><path d="M10 22.5H29V27.5C29 28.3284 28.3284 29 27.5 29H10V22.5Z" fill="#103F91"/><rect x="3" y="8" width="15" height="16" rx="2.5" fill="#103F91"/><path d="M6.3 12.2H8.1L9.3 17.6L10.6 12.2H12.2L13.5 17.6L14.7 12.2H16.5L14.4 20.2H12.6L11.4 15.1L10.2 20.2H8.4L6.3 12.2Z" fill="#FFFFFF"/></svg>`
+        },
+        pdf: {
+          label: 'PDF', ext: 'pdf', fullName: 'PDF Document',
+          mime: 'application/pdf',
+          bg: 'bg-rose-500/10 dark:bg-rose-500/15', border: 'border-rose-500/30',
+          activeRing: 'ring-2 ring-rose-500 border-rose-500 bg-rose-50/90 dark:bg-rose-500/20 shadow-rose-500/15',
+          text: 'text-rose-600 dark:text-rose-400', solidBg: 'bg-[#E5252A]',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 4.5C6 3.67157 6.67157 3 7.5 3H19.5L26 9.5V27.5C26 28.3284 25.3284 29 24.5 29H7.5C6.67157 29 6 28.3284 6 27.5V4.5Z" fill="#E5252A"/><path d="M19.5 3L26 9.5H21C20.1716 9.5 19.5 8.82843 19.5 8V3Z" fill="#F87171"/><path d="M15.8 11.2C14.7 11.2 14.3 12.6 14.8 14.3C14 16.4 12.7 18.7 11.5 20.2C9.8 20.9 8.7 22 9.1 22.9C9.5 23.8 11.2 23.1 12.8 21.1C14.5 20.5 16.7 19.9 18.4 19.7C20.1 20.8 21.9 21.3 22.6 20.5C23.3 19.7 22.1 18.4 19.5 18.4C18 17.3 16.7 15.6 16.1 14C16.7 12.3 16.7 11.2 15.8 11.2Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        },
+        xlsx: {
+          label: 'Excel', ext: 'xlsx', fullName: 'Excel Workbook',
+          mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          bg: 'bg-emerald-500/10 dark:bg-emerald-500/15', border: 'border-emerald-500/30',
+          activeRing: 'ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/90 dark:bg-emerald-500/20 shadow-emerald-500/15',
+          text: 'text-emerald-600 dark:text-emerald-400', solidBg: 'bg-[#107C41]',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="3" width="9.5" height="6.5" rx="1" fill="#21A366"/><rect x="19.5" y="3" width="9.5" height="6.5" rx="1" fill="#33C481"/><rect x="10" y="9.5" width="9.5" height="6.5" fill="#107C41"/><rect x="19.5" y="9.5" width="9.5" height="6.5" fill="#21A366"/><rect x="10" y="16" width="9.5" height="6.5" fill="#185C37"/><rect x="19.5" y="16" width="9.5" height="6.5" fill="#107C41"/><rect x="10" y="22.5" width="19" height="6.5" rx="1" fill="#185C37"/><rect x="3" y="8" width="15" height="16" rx="2.5" fill="#107C41"/><path d="M7.2 12H9.3L10.6 14.6L11.9 12H14L11.7 16L14.1 20H12L10.6 17.3L9.2 20H7.1L9.5 16L7.2 12Z" fill="#FFFFFF"/></svg>`
+        },
+        pptx: {
+          label: 'PowerPoint', ext: 'pptx', fullName: 'PowerPoint Presentation',
+          mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          bg: 'bg-orange-500/10 dark:bg-orange-500/15', border: 'border-orange-500/30',
+          activeRing: 'ring-2 ring-orange-500 border-orange-500 bg-orange-50/90 dark:bg-orange-500/20 shadow-orange-500/15',
+          text: 'text-orange-600 dark:text-orange-400', solidBg: 'bg-[#D24726]',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="18.5" cy="16" r="11" fill="#D24726"/><path d="M18.5 5C24.5751 5 29.5 9.92487 29.5 16H18.5V5Z" fill="#FF8F6B"/><path d="M18.5 5C12.4249 5 7.5 9.92487 7.5 16H18.5V5Z" fill="#ED6C47"/><rect x="3" y="8" width="15" height="16" rx="2.5" fill="#B7472A"/><path d="M7.6 12H11.3C13.1 12 14.2 13 14.2 14.6C14.2 16.2 13.1 17.2 11.3 17.2H9.5V20H7.6V12ZM9.5 13.5V15.7H11.1C11.9 15.7 12.3 15.3 12.3 14.6C12.3 13.9 11.9 13.5 11.1 13.5H9.5Z" fill="#FFFFFF"/></svg>`
+        },
+        csv: {
+          label: 'CSV', ext: 'csv', fullName: 'CSV Data Table',
+          mime: 'text/csv;charset=utf-8',
+          bg: 'bg-teal-500/10 dark:bg-teal-500/15', border: 'border-teal-500/30',
+          activeRing: 'ring-2 ring-teal-500 border-teal-500 bg-teal-50/90 dark:bg-teal-500/20 shadow-teal-500/15',
+          text: 'text-teal-600 dark:text-teal-400', solidBg: 'bg-teal-600',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="24" height="24" rx="4" fill="#0D9488"/><rect x="4" y="4" width="24" height="7" rx="4" fill="#14B8A6"/><path d="M4 11H28M4 17H28M4 23H28M12 11V28M20 11V28" stroke="#CCFBF1" stroke-width="1.6"/></svg>`
+        },
+        png: {
+          label: 'PNG', ext: 'png', fullName: 'PNG Image',
+          mime: 'image/png',
+          bg: 'bg-violet-500/10 dark:bg-violet-500/15', border: 'border-violet-500/30',
+          activeRing: 'ring-2 ring-violet-500 border-violet-500 bg-violet-50/90 dark:bg-violet-500/20 shadow-violet-500/15',
+          text: 'text-violet-600 dark:text-violet-400', solidBg: 'bg-violet-600',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="26" height="22" rx="4" fill="#7C3AED"/><circle cx="10.5" cy="12" r="2.4" fill="#FDE047"/><path d="M5 24L11.5 16.5L16.5 21.5L21 15.5L27 24H5Z" fill="#DDD6FE"/><path d="M13 24L21 15.5L27 24H13Z" fill="#A78BFA"/></svg>`
+        },
+        jpg: {
+          label: 'JPG', ext: 'jpg', fullName: 'JPEG Image',
+          mime: 'image/jpeg',
+          bg: 'bg-pink-500/10 dark:bg-pink-500/15', border: 'border-pink-500/30',
+          activeRing: 'ring-2 ring-pink-500 border-pink-500 bg-pink-50/90 dark:bg-pink-500/20 shadow-pink-500/15',
+          text: 'text-pink-600 dark:text-pink-400', solidBg: 'bg-pink-600',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="26" height="22" rx="4" fill="#DB2777"/><circle cx="10.5" cy="12" r="2.4" fill="#FDE047"/><path d="M5 24L11.5 16.5L16.5 21.5L21 15.5L27 24H5Z" fill="#FBCFE8"/><path d="M13 24L21 15.5L27 24H13Z" fill="#F472B6"/></svg>`
+        },
+        webp: {
+          label: 'WebP', ext: 'webp', fullName: 'WebP Image',
+          mime: 'image/webp',
+          bg: 'bg-sky-500/10 dark:bg-sky-500/15', border: 'border-sky-500/30',
+          activeRing: 'ring-2 ring-sky-500 border-sky-500 bg-sky-50/90 dark:bg-sky-500/20 shadow-sky-500/15',
+          text: 'text-sky-600 dark:text-sky-400', solidBg: 'bg-sky-500',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="26" height="22" rx="4" fill="#0284C7"/><circle cx="10.5" cy="12" r="2.4" fill="#FEF08A"/><path d="M5 24L11.5 16.5L16.5 21.5L21 15.5L27 24H5Z" fill="#BAE6FD"/><path d="M13 24L21 15.5L27 24H13Z" fill="#38BDF8"/></svg>`
+        },
+        html: {
+          label: 'HTML', ext: 'html', fullName: 'HTML Web Page',
+          mime: 'text/html;charset=utf-8',
+          bg: 'bg-amber-500/10 dark:bg-amber-500/15', border: 'border-amber-500/30',
+          activeRing: 'ring-2 ring-amber-500 border-amber-500 bg-amber-50/90 dark:bg-amber-500/20 shadow-amber-500/15',
+          text: 'text-amber-600 dark:text-amber-400', solidBg: 'bg-[#E34F26]',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 4H27L25 25.5L16 28.5L7 25.5L5 4Z" fill="#E34F26"/><path d="M16 6V26.4L23.2 24.1L24.8 6H16Z" fill="#EF652A"/><path d="M12.5 12L8.5 16L12.5 20M19.5 12L23.5 16L19.5 20M17.2 11L14.8 21" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        },
+        md: {
+          label: 'Markdown', ext: 'md', fullName: 'Markdown Document',
+          mime: 'text/markdown;charset=utf-8',
+          bg: 'bg-indigo-500/10 dark:bg-indigo-500/15', border: 'border-indigo-500/30',
+          activeRing: 'ring-2 ring-indigo-500 border-indigo-500 bg-indigo-50/90 dark:bg-indigo-500/20 shadow-indigo-500/15',
+          text: 'text-indigo-600 dark:text-indigo-400', solidBg: 'bg-indigo-600',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="6" width="26" height="20" rx="4" fill="#4F46E5"/><path d="M7.5 21V11L11.5 15.5L15.5 11V21M22 11V20M19 17.5L22 20.5L25 17.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        },
+        txt: {
+          label: 'Text', ext: 'txt', fullName: 'Plain Text Document',
+          mime: 'text/plain;charset=utf-8',
+          bg: 'bg-slate-500/10 dark:bg-slate-400/15', border: 'border-slate-400/30',
+          activeRing: 'ring-2 ring-slate-500 border-slate-500 bg-slate-100/90 dark:bg-slate-500/20',
+          text: 'text-slate-600 dark:text-slate-300', solidBg: 'bg-slate-600',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 4.5C6 3.67 6.67 3 7.5 3H19.5L26 9.5V27.5C26 28.33 25.33 29 24.5 29H7.5C6.67 29 6 28.33 6 27.5V4.5Z" fill="#64748B"/><path d="M19.5 3L26 9.5H21C20.17 9.5 19.5 8.83 19.5 8V3Z" fill="#94A3B8"/><path d="M10 14H22M10 18.5H22M10 23H17" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>`
+        },
+        json: {
+          label: 'JSON', ext: 'json', fullName: 'JSON Data',
+          mime: 'application/json;charset=utf-8',
+          bg: 'bg-yellow-500/10 dark:bg-yellow-500/15', border: 'border-yellow-500/30',
+          activeRing: 'ring-2 ring-yellow-500 border-yellow-500 bg-yellow-50/90 dark:bg-yellow-500/20 shadow-yellow-500/15',
+          text: 'text-yellow-600 dark:text-yellow-400', solidBg: 'bg-amber-500',
+          icon: `<svg class="w-full h-full" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="24" height="24" rx="5" fill="#F59E0B"/><path d="M12.5 10C11 10 10.5 10.8 10.5 12V14C10.5 15 9.8 16 8.8 16C9.8 16 10.5 17 10.5 18V20C10.5 21.2 11 22 12.5 22M19.5 10C21 10 21.5 10.8 21.5 12V14C21.5 15 22.2 16 23.2 16C22.2 16 21.5 17 21.5 18V20C21.5 21.2 21 22 19.5 22" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        }
+      };
+
+      // Aliases for source extensions
+      function getFormatMeta(ext) {
+        if (ext === 'jpeg') return FORMAT_META.jpg;
+        if (ext === 'xls') return { ...FORMAT_META.xlsx, ext: 'xls', fullName: 'Excel Spreadsheet (XLS)' };
+        if (ext === 'htm') return FORMAT_META.html;
+        if (['gif', 'bmp', 'svg'].includes(ext)) {
+          return { ...FORMAT_META.png, ext, label: ext.toUpperCase(), fullName: `${ext.toUpperCase()} Image` };
+        }
+        return FORMAT_META[ext] || FORMAT_META.txt;
+      }
+
+      const COMPATIBILITY = {
+        docx: ['pdf', 'pptx', 'html', 'md', 'txt'],
+        pptx: ['pdf', 'docx', 'html', 'md', 'txt'],
+        xlsx: ['pdf', 'pptx', 'csv', 'json', 'html', 'txt', 'docx'],
+        xls:  ['pdf', 'xlsx', 'pptx', 'csv', 'json', 'html', 'txt'],
+        csv:  ['pdf', 'xlsx', 'pptx', 'json', 'html', 'docx', 'txt'],
+        pdf:  ['docx', 'pptx', 'png', 'jpg', 'html', 'txt'],
+        png:  ['jpg', 'webp', 'pdf', 'pptx'],
+        jpg:  ['png', 'webp', 'pdf', 'pptx'],
+        jpeg: ['png', 'webp', 'pdf', 'pptx'],
+        webp: ['png', 'jpg', 'pdf', 'pptx'],
+        gif:  ['png', 'jpg', 'webp', 'pdf', 'pptx'],
+        bmp:  ['png', 'jpg', 'webp', 'pdf', 'pptx'],
+        svg:  ['png', 'jpg', 'webp', 'pdf', 'pptx'],
+        txt:  ['pdf', 'docx', 'pptx', 'html', 'md', 'json', 'csv'],
+        md:   ['pdf', 'docx', 'pptx', 'html', 'txt', 'json'],
+        html: ['pdf', 'docx', 'pptx', 'md', 'txt', 'json'],
+        htm:  ['pdf', 'docx', 'pptx', 'md', 'txt', 'json'],
+        json: ['pdf', 'xlsx', 'csv', 'docx', 'html', 'md', 'txt'],
+      };
+
+      // =========================================================================
+      // 3. State & DOM Elements
+      // =========================================================================
+      let fileQueue = [];
+
+      const dropZone = document.getElementById('dropZone');
+      const dropZoneInner = document.getElementById('dropZoneInner');
+      const fileInput = document.getElementById('fileInput');
+      const queueSection = document.getElementById('queueSection');
+      const queueCount = document.getElementById('queueCount');
+      const fileList = document.getElementById('fileList');
+      const convertAllBtn = document.getElementById('convertAllBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const toastContainer = document.getElementById('toastContainer');
+
+      // =========================================================================
+      // 4. Helpers
+      // =========================================================================
+      function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      }
+
+      function getExtension(filename) {
+        const parts = filename.split('.');
+        return parts.length > 1 ? parts.pop().toLowerCase() : '';
+      }
+
+      function getBaseName(filename) {
+        const idx = filename.lastIndexOf('.');
+        return idx > 0 ? filename.substring(0, idx) : filename;
+      }
+
+      function generateId() {
+        return 'f_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const styles = {
+          info: 'bg-zinc-900/95 dark:bg-zinc-100/95 text-white dark:text-zinc-900 border-zinc-800 dark:border-zinc-200',
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-500',
+        };
+        const icons = {
+          info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+          success: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+          error: '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+        };
+
+        toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-semibold transition-all duration-200 opacity-0 translate-y-2 ${styles[type] || styles.info}`;
+        toast.innerHTML = `
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            ${icons[type] || icons.info}
+          </svg>
+          <span class="leading-snug">${escapeHtml(message)}</span>
+        `;
+
+        toastContainer.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 220);
+        }, 3400);
+      }
+
+      // =========================================================================
+      // 5. Smart File Auto-Detection & Inspection
+      // =========================================================================
+      async function inspectFile(item) {
+        const { file, ext } = item;
+        try {
+          if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'].includes(ext)) {
+            const url = URL.createObjectURL(file);
+            item.thumbUrl = url;
+            const img = await new Promise((res, rej) => {
+              const i = new Image();
+              i.onload = () => res(i);
+              i.onerror = rej;
+              i.src = url;
+            });
+            item.metaDetail = `${img.naturalWidth || img.width} × ${img.naturalHeight || img.height} px`;
+          } else if (ext === 'pdf') {
+            const buf = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            item.metaDetail = `${pdf.numPages} page${pdf.numPages !== 1 ? 's' : ''}`;
+          } else if (['xlsx', 'xls'].includes(ext)) {
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const count = wb.SheetNames.length;
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }).length;
+            item.metaDetail = `${count} sheet${count !== 1 ? 's' : ''}, ${rows} rows`;
+          } else if (ext === 'csv') {
+            const text = await file.text();
+            const rows = text.trim().split(/\r?\n/).length;
+            item.metaDetail = `${rows} row${rows !== 1 ? 's' : ''}`;
+          } else if (ext === 'docx') {
+            const buf = await file.arrayBuffer();
+            const res = await mammoth.extractRawText({ arrayBuffer: buf });
+            const words = res.value.trim() ? res.value.trim().split(/\s+/).length : 0;
+            item.metaDetail = `~${words} words`;
+          } else if (ext === 'pptx') {
+            const buf = await file.arrayBuffer();
+            const zip = await JSZip.loadAsync(buf);
+            const slides = Object.keys(zip.files).filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k));
+            item.metaDetail = `${slides.length} slide${slides.length !== 1 ? 's' : ''}`;
+          } else if (ext === 'json') {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            item.metaDetail = Array.isArray(parsed)
+              ? `${parsed.length} items`
+              : `${Object.keys(parsed).length} keys`;
+          } else if (['txt', 'md', 'html', 'htm'].includes(ext)) {
+            const text = await file.text();
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            item.metaDetail = `~${words} words`;
+          }
+        } catch (err) {
+          item.metaDetail = 'Ready to convert';
+        }
+        renderQueue();
+      }
+
+      // =========================================================================
+      // 6. Upload, Drag & Drop, & Sample File Generators
+      // =========================================================================
+      function handleFiles(files) {
+        const incoming = Array.from(files);
+        if (!incoming.length) return;
+
+        let added = 0;
+        let unsupported = 0;
+
+        incoming.forEach((file) => {
+          const ext = getExtension(file.name);
+          const targets = COMPATIBILITY[ext];
+          if (!targets || !targets.length) {
+            unsupported++;
+            return;
+          }
+
+          const item = {
+            id: generateId(),
+            file,
+            name: file.name,
+            ext,
+            size: file.size,
+            metaDetail: 'Inspecting...',
+            thumbUrl: null,
+            targetFormat: targets[0],
+            status: 'idle',
+            progress: 0,
+            resultBlob: null,
+            resultUrl: null,
+            resultName: null,
+            error: null,
+          };
+
+          fileQueue.push(item);
+          added++;
+          inspectFile(item);
+        });
+
+        if (unsupported > 0) {
+          showToast(
+            `${unsupported} file${unsupported > 1 ? 's' : ''} had an unsupported format and ${unsupported > 1 ? 'were' : 'was'} skipped.`,
+            'error'
+          );
+        }
+
+        if (added > 0) {
+          renderQueue();
+        }
+      }
+
+      // Sample File Generators (Real Word, Excel, PowerPoint, PDF, Image)
+      document.querySelectorAll('.sample-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const type = btn.dataset.sample;
+          try {
+            if (type === 'docx') {
+              const text = `Morph — Product Launch Brief\n\nOverview\nMorph is a 100% client-side universal file converter built for speed, privacy, and visual clarity.\n\nKey Highlights\n- Instant local processing with zero server uploads\n- Smart file inspection and metadata detection\n- Authentic visual format picker for Word, Excel, PowerPoint, PDF, and Images`;
+              const blob = await createDocxFromText(text);
+              const file = new File([blob], 'product_launch_brief.docx', { type: FORMAT_META.docx.mime });
+              handleFiles([file]);
+              showToast('Loaded sample Word document (.docx)!', 'info');
+            } else if (type === 'xlsx') {
+              const rows = [
+                ['Product', 'Quarter', 'Units Sold', 'Revenue ($)'],
+                ['Morph Pro', 'Q1', 1240, 24800],
+                ['Morph Cloud', 'Q2', 1890, 37800],
+                ['Morph Studio', 'Q3', 2410, 48200],
+                ['Morph Enterprise', 'Q4', 3120, 62400],
+              ];
+              const wb = XLSX.utils.book_new();
+              XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Sales');
+              XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Metric', 'Value'], ['Growth', '+42%'], ['NPS', 78]]), 'Summary');
+              const blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: FORMAT_META.xlsx.mime });
+              const file = new File([blob], 'quarterly_sales.xlsx', { type: FORMAT_META.xlsx.mime });
+              handleFiles([file]);
+              showToast('Loaded sample Excel workbook (.xlsx)!', 'info');
+            } else if (type === 'pptx') {
+              const slides = [
+                'Executive Summary\nMorph converts documents, spreadsheets, presentations, and images locally inside your browser.',
+                'Privacy & Speed\nZero server uploads means instant conversions and complete data privacy.',
+                'Universal Format Support\nSeamlessly transform between Word, Excel, PowerPoint, PDF, PNG, JPG, and WebP.'
+              ];
+              const blob = await createPptxFromSlidesArray(slides, 'Morph Pitch Deck');
+              const file = new File([blob], 'morph_pitch_deck.pptx', { type: FORMAT_META.pptx.mime });
+              handleFiles([file]);
+              showToast('Loaded sample PowerPoint (.pptx)!', 'info');
+            } else if (type === 'pdf') {
+              const blob = createPdfFromText(
+                'Morph Universal Converter — Sample PDF Report\n\nThis is a real client-side generated PDF document.\n\nTry converting this PDF into a Microsoft Word (.docx) document, a PowerPoint (.pptx) presentation, or high-resolution PNG/JPG images!',
+                'Sample PDF Report'
+              );
+              const file = new File([blob], 'sample_report.pdf', { type: FORMAT_META.pdf.mime });
+              handleFiles([file]);
+              showToast('Loaded sample PDF document (.pdf)!', 'info');
+            } else if (type === 'png') {
+              const c = document.createElement('canvas');
+              c.width = 1200;
+              c.height = 750;
+              const ctx = c.getContext('2d');
+              const grad = ctx.createLinearGradient(0, 0, 1200, 750);
+              grad.addColorStop(0, '#4F46E5');
+              grad.addColorStop(0.5, '#EC4899');
+              grad.addColorStop(1, '#06B6D4');
+              ctx.fillStyle = grad;
+              ctx.fillRect(0, 0, 1200, 750);
+              ctx.fillStyle = 'rgba(255,255,255,0.16)';
+              ctx.beginPath();
+              ctx.arc(920, 220, 220, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#FFFFFF';
+              ctx.font = 'bold 72px Inter, sans-serif';
+              ctx.fillText('Morph Studio', 90, 360);
+              ctx.font = '32px Inter, sans-serif';
+              ctx.fillStyle = 'rgba(255,255,255,0.85)';
+              ctx.fillText('Sample 1200 × 750 PNG Artwork', 92, 425);
+              const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+              const file = new File([blob], 'morph_gradient_art.png', { type: 'image/png' });
+              handleFiles([file]);
+              showToast('Loaded sample PNG image!', 'info');
+            }
+          } catch (err) {
+            showToast('Could not generate sample file.', 'error');
+          }
+        });
+      });
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-indigo-500', 'scale-[1.01]', 'shadow-indigo-500/20');
+          dropZoneInner.classList.add('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-500/10');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-indigo-500', 'scale-[1.01]', 'shadow-indigo-500/20');
+          dropZoneInner.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-500/10');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      clearAllBtn.addEventListener('click', () => {
+        fileQueue.forEach((item) => {
+          if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+          if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+        });
+        fileQueue = [];
+        renderQueue();
+      });
+
+      convertAllBtn.addEventListener('click', async () => {
+        const pending = fileQueue.filter((item) => item.status === 'idle' || item.status === 'error');
+        if (!pending.length) {
+          showToast('All queued files are already converted!', 'info');
+          return;
+        }
+        for (const item of pending) {
+          await convertItem(item.id);
+        }
+      });
+
+      function removeItem(id) {
+        const idx = fileQueue.findIndex((i) => i.id === id);
+        if (idx !== -1) {
+          if (fileQueue[idx].resultUrl) URL.revokeObjectURL(fileQueue[idx].resultUrl);
+          if (fileQueue[idx].thumbUrl) URL.revokeObjectURL(fileQueue[idx].thumbUrl);
+          fileQueue.splice(idx, 1);
+          renderQueue();
+        }
+      }
+
+      function selectTargetFormat(id, newFormat) {
+        const item = fileQueue.find((i) => i.id === id);
+        if (!item || item.status === 'converting') return;
+        item.targetFormat = newFormat;
+        if (item.resultUrl) {
+          URL.revokeObjectURL(item.resultUrl);
+          item.resultUrl = null;
+          item.resultBlob = null;
+          item.resultName = null;
+        }
+        item.status = 'idle';
+        item.error = null;
+        renderQueue();
+      }
+
+      // =========================================================================
+      // 7. Render Creative Queue UI
+      // =========================================================================
+      function renderQueue() {
+        if (!fileQueue.length) {
+          queueSection.classList.add('hidden');
+          fileList.innerHTML = '';
+          return;
+        }
+
+        queueSection.classList.remove('hidden');
+        queueCount.textContent = fileQueue.length;
+        convertAllBtn.classList.toggle('hidden', fileQueue.length < 2);
+
+        fileList.innerHTML = fileQueue
+          .map((item) => {
+            const srcMeta = getFormatMeta(item.ext);
+            const dstMeta = getFormatMeta(item.targetFormat);
+            const allowedTargets = COMPATIBILITY[item.ext] || [];
+            const isConverting = item.status === 'converting';
+            const isDone = item.status === 'done';
+            const isError = item.status === 'error';
+
+            // Thumbnail or Color-Coded Document Graphic
+            // Thumbnail or Authentic Brand-Style Document Logo
+            const thumbHtml = item.thumbUrl
+              ? `<div class="relative w-14 h-14 rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-700 shrink-0 shadow-sm">
+                   <img src="${item.thumbUrl}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />
+                   <div class="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-md bg-white/90 dark:bg-zinc-900/90 p-0.5 shadow">
+                     ${srcMeta.icon}
+                   </div>
+                 </div>`
+              : `<div class="relative w-14 h-14 rounded-2xl border ${srcMeta.bg} ${srcMeta.border} flex items-center justify-center p-2.5 shrink-0 shadow-sm">
+                   ${srcMeta.icon}
+                 </div>`;
+
+            // Visual Format Picker Tiles with Authentic SVG Logos
+            const tilesHtml = allowedTargets
+              .map((fmt) => {
+                const m = FORMAT_META[fmt];
+                if (!m) return '';
+                const isSelected = fmt === item.targetFormat;
+                return `
+                  <button
+                    type="button"
+                    data-pick-id="${item.id}"
+                    data-pick-fmt="${fmt}"
+                    ${isConverting ? 'disabled' : ''}
+                    class="format-tile group relative flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all duration-150 ${
+                      isSelected
+                        ? `${m.activeRing} shadow-md scale-[1.02]`
+                        : `bg-white/75 dark:bg-zinc-900/65 border-zinc-200/80 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800/85`
+                    } disabled:opacity-50"
+                  >
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+                      ${m.icon}
+                    </span>
+                    <div class="leading-tight">
+                      <div class="text-xs font-bold text-zinc-800 dark:text-zinc-100">${m.label}</div>
+                      <div class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 uppercase">.${m.ext}</div>
+                    </div>
+                  </button>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="rounded-3xl bg-white/80 dark:bg-[#121218]/85 backdrop-blur-xl border ${
+                isDone
+                  ? 'border-emerald-400/60 dark:border-emerald-500/40 animate-pop-success'
+                  : 'border-zinc-200/90 dark:border-zinc-800/90'
+              } shadow-lg shadow-zinc-900/[0.03] dark:shadow-black/30 p-5 sm:p-6 transition-all duration-300">
+
+                <!-- Top Row: File Preview + Smart Detection Subtitle + Actions -->
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                    ${thumbHtml}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white truncate max-w-full" title="${escapeHtml(item.name)}">
+                          ${escapeHtml(item.name)}
+                        </h3>
+                        ${
+                          isDone
+                            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                                 <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                 Ready
+                               </span>`
+                            : ''
+                        }
+                      </div>
+
+                      <!-- Smart Auto-Detected Identity & Metadata Subtitle -->
+                      <div class="mt-1.5 inline-flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1 rounded-lg bg-zinc-100/80 dark:bg-zinc-900/90 border border-zinc-200/60 dark:border-zinc-800 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                        <span class="w-2 h-2 rounded-full ${srcMeta.solidBg}"></span>
+                        <span>Detected: <strong class="font-semibold text-zinc-800 dark:text-zinc-100">${escapeHtml(srcMeta.fullName)}</strong></span>
+                        <span class="text-zinc-300 dark:text-zinc-700">&bull;</span>
+                        <span>${formatBytes(item.size)}</span>
+                        <span class="text-zinc-300 dark:text-zinc-700">&bull;</span>
+                        <span class="${srcMeta.text} font-semibold">${escapeHtml(item.metaDetail)}</span>
+                      </div>
+
+                      ${
+                        isError
+                          ? `<p class="mt-2 text-xs font-medium text-rose-600 dark:text-rose-400">Error: ${escapeHtml(item.error)}</p>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Live Visual Pipeline Badge + Remove Button -->
+                  <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <div class="inline-flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-zinc-50/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 shadow-sm">
+                      <div class="flex items-center gap-1.5">
+                        <span class="w-6 h-6 shrink-0">${srcMeta.icon}</span>
+                        <span class="text-[11px] font-bold uppercase text-zinc-700 dark:text-zinc-200">${escapeHtml(item.ext)}</span>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <div class="relative w-8 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                          <div class="absolute inset-0 rounded-full ${
+                            isConverting
+                              ? 'bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-cyan-500 bg-[length:200%_100%] animate-flow-gradient'
+                              : isDone
+                                ? 'bg-emerald-500'
+                                : 'bg-gradient-to-r from-indigo-400/70 to-fuchsia-400/70'
+                          }"></div>
+                        </div>
+                        <svg class="w-3.5 h-3.5 ${isDone ? 'text-emerald-500' : 'text-indigo-500 dark:text-indigo-400'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="w-6 h-6 shrink-0">${dstMeta.icon}</span>
+                        <span class="text-[11px] font-bold uppercase ${dstMeta.text}">${dstMeta.ext}</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-remove-id="${item.id}"
+                      aria-label="Remove file"
+                      title="Remove"
+                      class="remove-btn p-2 rounded-xl text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                    >
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Visual Format Picker Grid -->
+                <div class="mt-5 pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
+                  <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                      Choose Output Format
+                    </span>
+                    <span class="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                      Selected: <strong class="${dstMeta.text}">${dstMeta.label} (.${dstMeta.ext})</strong>
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    ${tilesHtml}
+                  </div>
+                </div>
+
+                <!-- Bottom Action & Progress Bar -->
+                <div class="mt-5 pt-4 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex-1">
+                    ${
+                      isConverting
+                        ? `<div class="space-y-1.5">
+                             <div class="flex items-center justify-between text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                               <span>Converting to ${dstMeta.label}...</span>
+                               <span>${item.progress}%</span>
+                             </div>
+                             <div class="h-2 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                               <div class="h-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-cyan-500 rounded-full transition-all duration-300" style="width: ${item.progress}%"></div>
+                             </div>
+                           </div>`
+                        : isDone && item.resultBlob
+                          ? `<div class="inline-flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                               <span>${formatBytes(item.size)}</span>
+                               <svg class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                               <span class="font-bold text-emerald-600 dark:text-emerald-400">${formatBytes(item.resultBlob.size)}</span>
+                               <span class="text-zinc-400 dark:text-zinc-500 truncate max-w-[200px]">(${escapeHtml(item.resultName)})</span>
+                             </div>`
+                          : `<span class="text-xs text-zinc-400 dark:text-zinc-500">Click Convert to transform locally in your browser.</span>`
+                    }
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${
+                      isDone
+                        ? `<a
+                             href="${item.resultUrl}"
+                             download="${escapeHtml(item.resultName)}"
+                             class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white shadow-md shadow-emerald-500/25 transition-all active:scale-[0.98]"
+                           >
+                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                               <polyline points="7 10 12 15 17 10" />
+                               <line x1="12" y1="15" x2="12" y2="3" />
+                             </svg>
+                             Download ${dstMeta.label}
+                           </a>`
+                        : `<button
+                             type="button"
+                             data-convert-id="${item.id}"
+                             ${isConverting ? 'disabled' : ''}
+                             class="convert-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 text-white shadow-md shadow-indigo-500/25 transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                           >
+                             ${
+                               isConverting
+                                 ? `<svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                      <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                                    </svg>
+                                    Converting...`
+                                 : `Convert to ${dstMeta.label}`
+                             }
+                           </button>`
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        // Bind events
+        fileList.querySelectorAll('.format-tile').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            selectTargetFormat(e.currentTarget.dataset.pickId, e.currentTarget.dataset.pickFmt);
+          });
+        });
+
+        fileList.querySelectorAll('.convert-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            convertItem(e.currentTarget.dataset.convertId);
+          });
+        });
+
+        fileList.querySelectorAll('.remove-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            removeItem(e.currentTarget.dataset.removeId);
+          });
+        });
+      }
+
+      // =========================================================================
+      // 8. Core Client-Side Conversion Engine
+      // =========================================================================
+      async function convertItem(id) {
+        const item = fileQueue.find((i) => i.id === id);
+        if (!item || item.status === 'converting') return;
+
+        item.status = 'converting';
+        item.progress = 20;
+        item.error = null;
+        renderQueue();
+
+        try {
+          const setProgress = (p) => {
+            item.progress = p;
+            renderQueue();
+          };
+
+          const blob = await runConversion(item.file, item.ext, item.targetFormat, setProgress);
+          const meta = FORMAT_META[item.targetFormat];
+          const newName = `${getBaseName(item.name)}.${meta.ext}`;
+
+          if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+          item.resultBlob = blob;
+          item.resultUrl = URL.createObjectURL(blob);
+          item.resultName = newName;
+          item.progress = 100;
+          item.status = 'done';
+          renderQueue();
+          showToast(`Converted "${item.name}" to ${meta.label}!`, 'success');
+        } catch (err) {
+          console.error('Conversion error:', err);
+          item.status = 'error';
+          item.error = err && err.message ? err.message : 'Unable to convert file';
+          renderQueue();
+          showToast(`Failed to convert "${item.name}": ${item.error}`, 'error');
+        }
+      }
+
+      async function runConversion(file, src, dst, setProgress) {
+        if (src === 'docx') return await convertDocx(file, dst, setProgress);
+        if (src === 'pptx') return await convertPptx(file, dst, setProgress);
+        if (['xlsx', 'xls', 'csv'].includes(src)) return await convertSpreadsheet(file, src, dst, setProgress);
+        if (src === 'pdf') return await convertPdf(file, dst, setProgress);
+        if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'].includes(src)) return await convertImage(file, dst, setProgress);
+        if (['txt', 'md', 'html', 'htm', 'json'].includes(src)) return await convertTextData(file, src, dst, setProgress);
+        throw new Error(`Unsupported conversion: ${src.toUpperCase()} to ${dst.toUpperCase()}`);
+      }
+
+      // A. Word (.docx)
+      async function convertDocx(file, dst, setProgress) {
+        const arrayBuffer = await file.arrayBuffer();
+        setProgress(45);
+
+        if (dst === 'txt') {
+          const res = await mammoth.extractRawText({ arrayBuffer });
+          setProgress(90);
+          return new Blob([res.value], { type: FORMAT_META.txt.mime });
+        }
+        if (dst === 'html') {
+          const res = await mammoth.convertToHtml({ arrayBuffer });
+          setProgress(90);
+          return new Blob([wrapHtmlDocument(getBaseName(file.name), res.value)], { type: FORMAT_META.html.mime });
+        }
+        if (dst === 'md') {
+          const res = await mammoth.convertToHtml({ arrayBuffer });
+          setProgress(85);
+          return new Blob([htmlToMarkdown(res.value)], { type: FORMAT_META.md.mime });
+        }
+        if (dst === 'pdf') {
+          const res = await mammoth.extractRawText({ arrayBuffer });
+          setProgress(75);
+          return createPdfFromText(res.value, getBaseName(file.name));
+        }
+        if (dst === 'pptx') {
+          const res = await mammoth.extractRawText({ arrayBuffer });
+          setProgress(75);
+          return await createPptxFromText(res.value, getBaseName(file.name));
+        }
+        throw new Error(`Unsupported target: ${dst}`);
+      }
+
+      // B. PowerPoint (.pptx)
+      async function convertPptx(file, dst, setProgress) {
+        const buf = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(buf);
+        const slideFiles = Object.keys(zip.files)
+          .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
+          .sort((a, b) => {
+            const na = parseInt(a.match(/slide(\d+)/)[1], 10);
+            const nb = parseInt(b.match(/slide(\d+)/)[1], 10);
+            return na - nb;
+          });
+
+        const slidesText = [];
+        for (let i = 0; i < slideFiles.length; i++) {
+          const xml = await zip.files[slideFiles[i]].async('string');
+          const matches = xml.match(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g) || [];
+          const text = matches
+            .map((m) => m.replace(/<[^>]+>/g, ''))
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          slidesText.push(`Slide ${i + 1}\n${text}`);
+          setProgress(35 + Math.round(((i + 1) / Math.max(slideFiles.length, 1)) * 45));
+        }
+
+        const fullText = slidesText.join('\n\n') || 'No text content found in presentation.';
+        if (dst === 'txt') return new Blob([fullText], { type: FORMAT_META.txt.mime });
+        if (dst === 'md') return new Blob([slidesText.map((s) => `## ${s.replace('\n', '\n\n')}`).join('\n\n---\n\n')], { type: FORMAT_META.md.mime });
+        if (dst === 'html') {
+          const body = slidesText.map((s) => `<section><h3>${escapeHtml(s.split('\n')[0])}</h3><p>${escapeHtml(s.split('\n').slice(1).join(' '))}</p></section>`).join('<hr/>');
+          return new Blob([wrapHtmlDocument(getBaseName(file.name), body)], { type: FORMAT_META.html.mime });
+        }
+        if (dst === 'docx') return await createDocxFromText(fullText);
+        if (dst === 'pdf') return createPdfFromText(fullText, getBaseName(file.name));
+        throw new Error(`Unsupported target: ${dst}`);
+      }
+
+      // C. Spreadsheets (.xlsx, .xls, .csv)
+      async function convertSpreadsheet(file, src, dst, setProgress) {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        setProgress(50);
+
+        if (dst === 'csv') return new Blob([XLSX.utils.sheet_to_csv(sheet)], { type: FORMAT_META.csv.mime });
+        if (dst === 'xlsx') return new Blob([XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })], { type: FORMAT_META.xlsx.mime });
+        if (dst === 'json') return new Blob([JSON.stringify(XLSX.utils.sheet_to_json(sheet, { defval: '' }), null, 2)], { type: FORMAT_META.json.mime });
+        if (dst === 'html') return new Blob([wrapHtmlDocument(getBaseName(file.name), XLSX.utils.sheet_to_html(sheet))], { type: FORMAT_META.html.mime });
+
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        if (dst === 'txt') return new Blob([rows.map((r) => r.join('\t')).join('\n')], { type: FORMAT_META.txt.mime });
+        if (dst === 'docx') return await createDocxFromText(rows.map((r) => r.join(' | ')).join('\n'));
+        if (dst === 'pptx') return await createPptxFromTable(rows, getBaseName(file.name));
+        if (dst === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: rows[0] && rows[0].length > 6 ? 'landscape' : 'portrait' });
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(13);
+          doc.text(getBaseName(file.name), 14, 16);
+          doc.autoTable({
+            head: rows.length > 0 ? [rows[0].map(String)] : [],
+            body: rows.length > 1 ? rows.slice(1).map((r) => r.map(String)) : [],
+            startY: 22,
+            styles: { fontSize: 8.5, cellPadding: 2.5 },
+            headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: 'bold' },
+            alternateRowStyles: { fillColor: [248, 250, 252] },
+            margin: { top: 20, left: 14, right: 14 },
+          });
+          setProgress(95);
+          return doc.output('blob');
+        }
+        throw new Error(`Unsupported target: ${dst}`);
+      }
+
+      // D. PDF (.pdf)
+      async function convertPdf(file, dst, setProgress) {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const numPages = pdf.numPages;
+        setProgress(35);
+
+        if (dst === 'png' || dst === 'jpg') {
+          const scale = 1.75;
+          const pageCanvases = [];
+          let totalHeight = 0;
+          let maxWidth = 0;
+          const maxPages = Math.min(numPages, 15);
+
+          for (let i = 1; i <= maxPages; i++) {
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale });
+            const c = document.createElement('canvas');
+            c.width = viewport.width;
+            c.height = viewport.height;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            pageCanvases.push(c);
+            totalHeight += c.height;
+            if (c.width > maxWidth) maxWidth = c.width;
+            setProgress(35 + Math.round((i / maxPages) * 50));
+          }
+
+          const finalCanvas = document.createElement('canvas');
+          finalCanvas.width = maxWidth;
+          finalCanvas.height = totalHeight;
+          const fCtx = finalCanvas.getContext('2d');
+          fCtx.fillStyle = '#ffffff';
+          fCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+          let yOffset = 0;
+          for (const c of pageCanvases) {
+            fCtx.drawImage(c, 0, yOffset);
+            yOffset += c.height;
+          }
+
+          return await new Promise((resolve, reject) => {
+            finalCanvas.toBlob(
+              (b) => (b ? resolve(b) : reject(new Error('Canvas export failed'))),
+              dst === 'jpg' ? 'image/jpeg' : 'image/png',
+              0.92
+            );
+          });
+        }
+
+        const pagesText = [];
+        for (let i = 1; i <= numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          let lastY = null;
+          let pageStr = '';
+          for (const item of content.items) {
+            const y = item.transform ? item.transform[5] : null;
+            if (lastY !== null && y !== null && Math.abs(lastY - y) > 5) pageStr += '\n';
+            else if (pageStr && !pageStr.endsWith(' ') && !pageStr.endsWith('\n')) pageStr += ' ';
+            pageStr += item.str;
+            lastY = y;
+          }
+          pagesText.push(pageStr.trim());
+          setProgress(35 + Math.round((i / numPages) * 45));
+        }
+
+        if (dst === 'txt') {
+          return new Blob([pagesText.map((t, idx) => (numPages > 1 ? `--- Page ${idx + 1} ---\n${t}` : t)).join('\n\n')], { type: FORMAT_META.txt.mime });
+        }
+        if (dst === 'html') {
+          const bodyHtml = pagesText.map((t, idx) => `<section><h3>Page ${idx + 1}</h3>${t.split('\n').filter(Boolean).map((l) => `<p>${escapeHtml(l)}</p>`).join('')}</section>`).join('<hr/>');
+          return new Blob([wrapHtmlDocument(getBaseName(file.name), bodyHtml)], { type: FORMAT_META.html.mime });
+        }
+        if (dst === 'docx') return await createDocxFromText(pagesText.join('\n\n'));
+        if (dst === 'pptx') return await createPptxFromSlidesArray(pagesText, getBaseName(file.name));
+        throw new Error(`Unsupported target: ${dst}`);
+      }
+
+      // E. Images
+      async function convertImage(file, dst, setProgress) {
+        const img = await loadImageFromFile(file);
+        setProgress(55);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width || 800;
+        canvas.height = img.naturalHeight || img.height || 600;
+        const ctx = canvas.getContext('2d');
+
+        if (dst === 'jpg' || dst === 'pdf' || dst === 'pptx') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setProgress(75);
+
+        if (dst === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: canvas.width > canvas.height ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const margin = 12;
+          const ratio = Math.min((pageW - margin * 2) / canvas.width, (pageH - margin * 2) / canvas.height);
+          const drawW = canvas.width * ratio;
+          const drawH = canvas.height * ratio;
+          doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (pageW - drawW) / 2, (pageH - drawH) / 2, drawW, drawH);
+          setProgress(95);
+          return doc.output('blob');
+        }
+
+        if (dst === 'pptx') {
+          const pptx = new PptxGenJS();
+          pptx.layout = 'LAYOUT_16x9';
+          const slide = pptx.addSlide();
+          slide.addText(getBaseName(file.name), { x: 0.5, y: 0.3, w: 9, h: 0.5, fontSize: 18, bold: true, color: '18181B' });
+          const dataUrl = canvas.toDataURL('image/png');
+          const maxW = 8.8;
+          const maxH = 4.4;
+          const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+          const w = canvas.width * ratio;
+          const h = canvas.height * ratio;
+          slide.addImage({ data: dataUrl, x: (10 - w) / 2, y: 1.0 + (maxH - h) / 2, w, h });
+          setProgress(95);
+          return await pptx.write({ outputType: 'blob' });
+        }
+
+        return await new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new Error('Image export failed'))),
+            FORMAT_META[dst].mime,
+            0.92
+          );
+        });
+      }
+
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Failed to decode image')); };
+          img.src = url;
+        });
+      }
+
+      // F. Text / Markdown / HTML / JSON
+      async function convertTextData(file, src, dst, setProgress) {
+        const rawText = await file.text();
+        setProgress(45);
+
+        let plainText = rawText;
+        if (src === 'html' || src === 'htm') {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = rawText;
+          plainText = (tmp.textContent || tmp.innerText || '').trim();
+        } else if (src === 'json') {
+          try { plainText = JSON.stringify(JSON.parse(rawText), null, 2); } catch (_) {}
+        }
+
+        if (dst === 'txt') return new Blob([plainText], { type: FORMAT_META.txt.mime });
+        if (dst === 'md') {
+          if (src === 'html' || src === 'htm') return new Blob([htmlToMarkdown(rawText)], { type: FORMAT_META.md.mime });
+          if (src === 'json') return new Blob(['```json\n' + plainText + '\n```'], { type: FORMAT_META.md.mime });
+          return new Blob([rawText], { type: FORMAT_META.md.mime });
+        }
+        if (dst === 'html') {
+          let body = '';
+          if (src === 'md' && window.marked) body = marked.parse(rawText);
+          else if (src === 'json') body = `<pre><code>${escapeHtml(plainText)}</code></pre>`;
+          else body = rawText.split('\n').map((l) => `<p>${escapeHtml(l) || '&nbsp;'}</p>`).join('');
+          return new Blob([wrapHtmlDocument(getBaseName(file.name), body)], { type: FORMAT_META.html.mime });
+        }
+        if (dst === 'json') {
+          if (src === 'json') return new Blob([plainText], { type: FORMAT_META.json.mime });
+          return new Blob([JSON.stringify({ source: file.name, lines: plainText.split(/\r?\n/), text: plainText }, null, 2)], { type: FORMAT_META.json.mime });
+        }
+        if (dst === 'xlsx' && src === 'json') {
+          const parsed = JSON.parse(rawText);
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(arr), 'Data');
+          return new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: FORMAT_META.xlsx.mime });
+        }
+        if (dst === 'csv') {
+          if (src === 'json') {
+            try {
+              const parsed = JSON.parse(rawText);
+              const arr = Array.isArray(parsed) ? parsed : [parsed];
+              return new Blob([XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(arr))], { type: FORMAT_META.csv.mime });
+            } catch (_) {}
+          }
+          const rows = plainText.split(/\r?\n/).map((line, i) => `${i + 1},"${line.replace(/"/g, '""')}"`);
+          return new Blob(['line,content\n' + rows.join('\n')], { type: FORMAT_META.csv.mime });
+        }
+        if (dst === 'docx') return await createDocxFromText(plainText);
+        if (dst === 'pdf') return createPdfFromText(plainText, getBaseName(file.name));
+        if (dst === 'pptx') return await createPptxFromText(plainText, getBaseName(file.name));
+        throw new Error(`Unsupported target: ${dst}`);
+      }
+
+      // =========================================================================
+      // 9. Document Generators (PDF, DOCX, PPTX, HTML, Markdown)
+      // =========================================================================
+      function createPdfFromText(text, title) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+        const margin = 16;
+        const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
+        const pageHeight = doc.internal.pageSize.getHeight();
+        let y = 20;
+
+        if (title) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.text(title, margin, y);
+          y += 10;
+        }
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10.5);
+        const lineHeight = 5.8;
+
+        for (const para of String(text || '').split(/\r?\n/)) {
+          if (!para.trim()) {
+            y += lineHeight * 0.7;
+            if (y > pageHeight - margin) { doc.addPage(); y = margin; }
+            continue;
+          }
+          for (const line of doc.splitTextToSize(para, maxWidth)) {
+            if (y > pageHeight - margin) { doc.addPage(); y = margin; }
+            doc.text(line, margin, y);
+            y += lineHeight;
+          }
+        }
+        return doc.output('blob');
+      }
+
+      async function createDocxFromText(text) {
+        const { Document, Packer, Paragraph, TextRun } = window.docx;
+        const paragraphs = String(text || '').split(/\r?\n/).map(
+          (line) => new Paragraph({ children: [new TextRun({ text: line, font: 'Calibri', size: 22 })], spacing: { after: 120 } })
+        );
+        const doc = new Document({ sections: [{ properties: {}, children: paragraphs }] });
+        return await Packer.toBlob(doc);
+      }
+
+      async function createPptxFromText(text, title) {
+        const paragraphs = String(text || '').split(/\r?\n\s*\r?\n/).filter((p) => p.trim());
+        const chunks = [];
+        for (let i = 0; i < paragraphs.length; i += 3) {
+          chunks.push(paragraphs.slice(i, i + 3).join('\n\n'));
+        }
+        return await createPptxFromSlidesArray(chunks.length ? chunks : [text || 'Empty Document'], title);
+      }
+
+      async function createPptxFromSlidesArray(slidesContent, title) {
+        const pptx = new PptxGenJS();
+        pptx.layout = 'LAYOUT_16x9';
+
+        // Title Slide
+        const cover = pptx.addSlide();
+        cover.background = { color: '4F46E5' };
+        cover.addText(title || 'Presentation', { x: 0.8, y: 2.0, w: 8.4, h: 1.2, fontSize: 34, bold: true, color: 'FFFFFF' });
+        cover.addText('Generated locally by Morph', { x: 0.8, y: 3.3, w: 8.4, h: 0.5, fontSize: 14, color: 'E0E7FF' });
+
+        slidesContent.slice(0, 30).forEach((content, idx) => {
+          const slide = pptx.addSlide();
+          slide.background = { color: 'FAFAFA' };
+          slide.addText(`Slide ${idx + 1}`, { x: 0.6, y: 0.4, w: 8.8, h: 0.5, fontSize: 20, bold: true, color: '4F46E5' });
+          slide.addText(content.substring(0, 1200), { x: 0.6, y: 1.1, w: 8.8, h: 4.1, fontSize: 13, color: '27272A', valign: 'top' });
+        });
+
+        return await pptx.write({ outputType: 'blob' });
+      }
+
+      async function createPptxFromTable(rows, title) {
+        const pptx = new PptxGenJS();
+        pptx.layout = 'LAYOUT_16x9';
+        const slide = pptx.addSlide();
+        slide.addText(title || 'Data Table', { x: 0.5, y: 0.35, w: 9, h: 0.5, fontSize: 20, bold: true, color: '4F46E5' });
+        const tableRows = rows.slice(0, 15).map((r, rIdx) =>
+          r.slice(0, 8).map((cell) => ({
+            text: String(cell),
+            options: rIdx === 0 ? { bold: true, fill: '4F46E5', color: 'FFFFFF', fontSize: 10 } : { fontSize: 10, color: '27272A' }
+          }))
+        );
+        if (tableRows.length) {
+          slide.addTable(tableRows, { x: 0.5, y: 1.0, w: 9.0, border: { pt: 0.5, color: 'E4E4E7' } });
+        }
+        return await pptx.write({ outputType: 'blob' });
+      }
+
+      function wrapHtmlDocument(title, bodyContent) {
+        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${escapeHtml(title)}</title><style>body{font-family:Inter,-apple-system,sans-serif;line-height:1.65;color:#18181b;max-width:820px;margin:40px auto;padding:0 24px}table{border-collapse:collapse;width:100%;margin:20px 0}th,td{border:1px solid #e4e4e7;padding:8px 12px;text-align:left}th{background:#f4f4f5}</style></head><body>${bodyContent}</body></html>`;
+      }
+
+      function htmlToMarkdown(html) {
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        function walk(node) {
+          if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
+          if (node.nodeType !== Node.ELEMENT_NODE) return '';
+          const tag = node.tagName.toLowerCase();
+          const children = Array.from(node.childNodes).map(walk).join('');
+          switch (tag) {
+            case 'h1': return `# ${children.trim()}\n\n`;
+            case 'h2': return `## ${children.trim()}\n\n`;
+            case 'h3': return `### ${children.trim()}\n\n`;
+            case 'p': return `${children.trim()}\n\n`;
+            case 'br': return '\n';
+            case 'strong': case 'b': return `**${children}**`;
+            case 'em': case 'i': return `*${children}*`;
+            case 'li': return `- ${children.trim()}\n`;
+            default: return children;
+          }
+        }
+        return walk(container).replace(/\n{3,}/g, '\n\n').trim();
+      }
+    })();
+  </script>
+</body>
+</html>
