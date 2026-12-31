@@ -23,7 +23,8 @@ Most online converters ask you to upload your documents to a stranger's server a
 
 ## Highlights
 
-- **100% local & private** — conversion happens on your computer. Files are never uploaded.
+- **100% local & private** — conversion happens on your computer. Files are never uploaded to third-party conversion servers.
+- **Built-in Telegram Bot** — paste your `@BotFather` token right inside Morph, send any file or photo to your bot on Telegram, pick the target format from inline buttons, and receive the converted file back directly.
 - **Smart auto-detection** — Morph inspects each file and instantly offers the right output formats.
 - **Zero uploads, zero accounts** — no sign-in, no license key, no activation. Install and convert.
 - **Drag & drop** — drop files into the big drop zone, or click *browse* to pick them.
@@ -53,18 +54,31 @@ Convert between documents, spreadsheets, presentations, images, and data files �
 
 No account, no activation, no waiting room. If you just want to see it work, press one of the sample buttons — Sample Word, Sample Excel, Sample PowerPoint, Sample PDF, or Sample Image.
 
+## Telegram Bot Integration (v1.1.0)
+
+Morph can run your own private Telegram converter bot directly from your desktop:
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy the bot token.
+2. Open **Morph** and click **Telegram Bot** in the top navigation bar.
+3. Paste your token (stored locally on your computer), optionally restrict **Allowed Chat IDs**, and click **Connect Bot**.
+4. Send any supported file or photo to your bot on Telegram — Morph replies with inline buttons for every compatible output format and sends the converted file straight back.
+
+- Respects your system proxy/VPN automatically via Electron's `net.fetch`.
+- Optional **Auto-connect on launch** and live **Activity Log**.
+- Keep Morph open while the bot is running. Telegram Bot API limits downloads to 20 MB and uploads to 50 MB.
+
 ## Installation
 
 ### Installer (recommended)
 
-1. Run **`Morph-Setup-1.0.0.exe`**.
+1. Download **`Morph-Setup-1.1.0.exe`** from the [Releases](https://github.com/lilawmir09/morph/releases/latest) page.
 2. Follow the installer steps and choose where Morph should be installed.
 3. When it finishes, the Morph icon appears on your Desktop.
 4. Open Morph from the Desktop icon.
 
 ### Portable
 
-Run **`Morph.exe`** directly — no installation needed.
+Download **`Morph-1.1.0-portable.exe`** (or run **`Morph.exe`**) directly — no installation needed.
 
 ### The blue Windows warning
 
@@ -97,9 +111,10 @@ morph/
 ├── logo.png            # Morph logo
 ├── ui.png              # App screenshot
 └── app/
-    ├── main.js         # Electron main process
+    ├── main.js         # Electron main process + Telegram Bot API IPC bridge
+    ├── preload.js      # Secure contextBridge preload script
     ├── package.json    # Build configuration (NSIS installer + portable)
-    ├── index.html      # App entry
+    ├── index.html      # App entry (converter UI + Telegram Bot logic)
     └── build/
         ├── icon.png    # App icon
         └── icon.ico    # Windows icon
